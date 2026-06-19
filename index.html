@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIX Studio — Design Conductor</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --surface: #161922;
+    --surface-2: #1d2230;
+    --surface-3: #252a3a;
+    --border: #2a3041;
+    --border-light: #353c52;
+    --text: #e6e8ee;
+    --text-muted: #8b93a7;
+    --text-dim: #5a6378;
+    --accent: #f5a524;
+    --accent-dim: #b87b1c;
+    --success: #3ecf8e;
+    --success-dim: #1e5d44;
+    --warning: #f5a524;
+    --danger: #ef4444;
+    --info: #5b8def;
+    --info-dim: #2d4785;
+    --purple: #a78bfa;
+    --pink: #f472b6;
+    --blue: #5b8def;
+    --green: #3ecf8e;
+    --yellow: #f5a524;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+    overflow: hidden;
+    height: 100vh;
+  }
+
+  /* ===== LAYOUT ===== */
+  .app {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    height: 100vh;
+  }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 16px 0;
+  }
+
+  .logo {
+    padding: 0 20px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .logo-mark {
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, var(--accent), var(--pink));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #000;
+    font-size: 14px;
+  }
+
+  .logo-text {
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: -0.2px;
+  }
+
+  .nav {
+    flex: 1;
+    padding: 0 12px;
+    overflow-y: auto;
+  }
+
+  .nav-section {
+    margin-bottom: 24px;
+  }
+
+  .nav-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    padding: 0 8px 8px;
+    font-weight: 600;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 13px;
+    margin-bottom: 2px;
+    transition: all 0.1s;
+  }
+
+  .nav-item:hover { background: var(--surface-2); color: var(--text); }
+  .nav-item.active { background: var(--surface-3); color: var(--text); }
+  .nav-item .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-dim);
+  }
+  .nav-item.active .dot { background: var(--accent); }
+
+  .user-chip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    margin-top: auto;
+  }
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--purple), var(--blue));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 12px; font-weight: 500; }
+  .user-email { font-size: 11px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; }
+
+  /* ===== MAIN ===== */
+  .main {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .topbar {
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+    background: var(--surface);
+  }
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  .breadcrumb .sep { color: var(--text-dim); }
+  .breadcrumb .current { color: var(--text); font-weight: 500; }
+
+  .topbar-spacer { flex: 1; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid var(--border-light);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.1s;
+    font-family: inherit;
+  }
+  .btn:hover { background: var(--surface-3); border-color: var(--text-dim); }
+  .btn-primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn-primary:hover { background: #ffb84a; }
+  .btn-ghost { background: transparent; border-color: transparent; color: var(--text-muted); }
+  .btn-ghost:hover { color: var(--text); background: var(--surface-2); }
+  .btn-danger { background: transparent; color: var(--danger); border-color: var(--border-light); }
+  .btn-sm { padding: 4px 8px; font-size: 12px; }
+
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+  }
+
+  /* ===== DASHBOARD ===== */
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+
+  .page-title { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+  .page-subtitle { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .project-card {
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .project-card:hover {
+    border-color: var(--border-light);
+    transform: translateY(-1px);
+  }
+
+  .project-card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .project-name { font-size: 15px; font-weight: 600; }
+  .project-stage {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .progress {
+    height: 4px;
+    background: var(--surface-2);
+    border-radius: 2px;
+    overflow: hidden;
+    margin: 12px 0;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--pink));
+    border-radius: 2px;
+  }
+
+  .project-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .section-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .activity-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .activity-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    font-size: 13px;
+  }
+  .activity-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-top: 7px;
+    flex-shrink: 0;
+  }
+  .activity-dot.success { background: var(--success); }
+  .activity-dot.info { background: var(--info); }
+  .activity-dot.warn { background: var(--warning); }
+  .activity-text { flex: 1; color: var(--text); }
+  .activity-time { color: var(--text-dim); font-size: 11px; flex-shrink: 0; }
+
+  .quickstart {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .quickstart-card {
+    background: var(--surface);
+    border: 1px dashed var(--border-light);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.1s;
+  }
+  .quickstart-card:hover {
+    border-color: var(--accent);
+    background: var(--surface-2);
+  }
+  .quickstart-icon {
+    font-size: 20px;
+    margin-bottom: 8px;
+  }
+  .quickstart-label { font-size: 13px; font-weight: 500; }
+
+  /* ===== WORKSPACE ===== */
+  .stage-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+  }
+
+  .stage-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    background: var(--surface-2);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .stage-pill.done { background: var(--success-dim); color: var(--success); }
+  .stage-pill.active { background: var(--accent); color: #000; }
+  .stage-pill .check { font-size: 11px; }
+
+  .stage-arrow { color: var(--text-dim); font-size: 11px; }
+
+  .workspace-grid {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 16px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title { font-size: 13px; font-weight: 600; }
+  .panel-body { padding: 16px; }
+
+  .agent-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: var(--surface-2);
+    border-radius: 8px;
+    margin-bottom: 8px;
+  }
+
+  .agent-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .agent-info { flex: 1; min-width: 0; }
+  .agent-name { font-size: 13px; font-weight: 600; }
+  .agent-role { font-size: 11px; color: var(--text-muted); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .badge-success { background: var(--success-dim); color: var(--success); }
+  .badge-warn { background: rgba(245,165,36,0.15); color: var(--warning); }
+  .badge-info { background: var(--info-dim); color: var(--info); }
+  .badge-danger { background: rgba(239,68,68,0.15); color: var(--danger); }
+
+  .gate-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .gate-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    font-size: 13px;
+  }
+
+  .gate-icon {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+
+  .gate-icon.pass { background: var(--success-dim); color: var(--success); }
+  .gate-icon.fail { background: rgba(239,68,68,0.15); color: var(--danger); }
+  .gate-icon.pending { background: var(--surface-3); color: var(--text-dim); }
+  .gate-icon.running { background: var(--info-dim); color: var(--info); }
+
+  .gate-label { flex: 1; color: var(--text); }
+
+  .decision-log {
+    max-height: 280px;
+    overflow-y: auto;
+  }
+
+  .log-item {
+    display: flex;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .log-item:last-child { border-bottom: none; }
+  .log-time { color: var(--text-dim); flex-shrink: 0; font-family: monospace; }
+  .log-text { color: var(--text); }
+  .log-actor { color: var(--accent); font-weight: 500; }
+
+  .controls {
+    display: flex;
+    gap: 8px;
+    padding: 16px;
+    border-top: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+
+  /* ===== INTAKE / CHAT ===== */
+  .chat-container {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 16px;
+    height: calc(100vh - 56px - 48px);
+  }
+
+  .chat-main {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .chat-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .chat-title { font-size: 16px; font-weight: 600; }
+  .chat-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .message { display: flex; gap: 10px; max-width: 90%; }
+  .message.user { align-self: flex-end; flex-direction: row-reverse; }
+
+  .message-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .message.agent .message-avatar { background: linear-gradient(135deg, var(--accent), var(--pink)); color: #000; }
+  .message.user .message-avatar { background: var(--info); color: #fff; }
+
+  .message-bubble {
+    background: var(--surface-2);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .message.user .message-bubble { background: var(--info-dim); }
+
+  .message-bubble ol { margin: 8px 0 0 20px; }
+  .message-bubble li { margin-bottom: 4px; }
+  .message-bubble p { margin-bottom: 8px; }
+  .message-bubble p:last-child { margin-bottom: 0; }
+
+  .chat-input-area {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .chat-input {
+    display: flex;
+    gap: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+  .chat-input input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .chat-input input::placeholder { color: var(--text-dim); }
+
+  .chat-side {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .brief-section {
+    margin-bottom: 16px;
+  }
+  .brief-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .brief-value {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .brief-value.muted { color: var(--text-muted); font-style: italic; }
+
+  /* ===== AGENT ASSEMBLY ===== */
+  .assembly-header {
+    background: linear-gradient(135deg, rgba(245,165,36,0.08), rgba(244,114,182,0.08));
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+  }
+  .assembly-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .assembly-subtitle { font-size: 13px; color: var(--text-muted); }
+
+  .agent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .agent-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .agent-row-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .agent-row-content { flex: 1; }
+  .agent-row-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .agent-row-skills { font-size: 12px; color: var(--text-muted); }
+  .agent-row-meta { font-size: 11px; color: var(--text-dim); margin-top: 4px; }
+
+  .agent-row-actions { display: flex; gap: 6px; }
+
+  .stage-flow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-top: 20px;
+    overflow-x: auto;
+  }
+
+  .flow-step {
+    padding: 6px 12px;
+    background: var(--surface-2);
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  /* ===== CHECKPOINT ===== */
+  .checkpoint-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .artefact-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .artefact-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: var(--surface-3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+  .artefact-info { flex: 1; }
+  .artefact-name { font-size: 13px; font-weight: 500; }
+  .artefact-meta { font-size: 11px; color: var(--text-dim); }
+
+  .decision-panel {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-top: 16px;
+  }
+
+  .decision-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .decision-btn {
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.1s;
+  }
+  .decision-btn:hover { background: var(--surface-3); }
+  .decision-btn.selected { background: var(--info-dim); border-color: var(--info); }
+  .decision-btn.approve.selected { background: var(--success-dim); border-color: var(--success); }
+  .decision-btn.iterate.selected { background: rgba(245,165,36,0.15); border-color: var(--warning); }
+  .decision-btn.hold.selected { background: var(--surface-3); border-color: var(--border-light); }
+  .decision-btn-icon { font-size: 18px; margin-bottom: 4px; }
+  .decision-btn-label { font-size: 12px; font-weight: 500; }
+
+  .feedback-input {
+    width: 100%;
+    min-height: 80px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    resize: vertical;
+    outline: none;
+  }
+  .feedback-input:focus { border-color: var(--accent); }
+
+  /* ===== UTILITY ===== */
+  .hidden { display: none !important; }
+  .text-muted { color: var(--text-muted); }
+  .text-dim { color: var(--text-dim); }
+  .text-success { color: var(--success); }
+  .text-warn { color: var(--warning); }
+  .text-danger { color: var(--danger); }
+
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-dim);
+    font-size: 13px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">H</div>
+      <div class="logo-text">AIX Studio</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">
+        <div class="nav-label">Workspace</div>
+        <div class="nav-item active" data-screen="dashboard">
+          <div class="dot"></div> Dashboard
+        </div>
+        <div class="nav-item" data-screen="intake">
+          <div class="dot"></div> New Project
+        </div>
+        <div class="nav-item">
+          <div class="dot"></div> Templates
+        </div>
+        <div class="nav-item">
+          <div class="dot"></div> Archive
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Active</div>
+        <div class="nav-item" data-screen="workspace">
+          <div class="dot" style="background: var(--accent)"></div> Account Deletion
+        </div>
+        <div class="nav-item">
+          <div class="dot" style="background: var(--info)"></div> Checkout v2
+        </div>
+        <div class="nav-item">
+          <div class="dot" style="background: var(--purple)"></div> Onboarding
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-label">Library</div>
+        <div class="nav-item">
+          <div class="dot"></div> Agents
+        </div>
+        <div class="nav-item">
+          <div class="dot"></div> Skills
+        </div>
+        <div class="nav-item">
+          <div class="dot"></div> Gates
+        </div>
+        <div class="nav-item">
+          <div class="dot"></div> Components
+        </div>
+      </div>
+    </nav>
+    <div class="user-chip">
+      <div class="avatar">YO</div>
+      <div class="user-info">
+        <div class="user-name">You</div>
+        <div class="user-email">you@studio.com</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main">
+    <!-- ===== SCREEN: DASHBOARD ===== -->
+    <div id="screen-dashboard" class="screen">
+      <div class="topbar">
+        <div class="breadcrumb">
+          <span>Workspace</span>
+          <span class="sep">/</span>
+          <span class="current">Dashboard</span>
+        </div>
+        <div class="topbar-spacer"></div>
+        <button class="btn" data-go="intake">+ New Project</button>
+      </div>
+      <div class="content">
+        <div class="page-header">
+          <div>
+            <div class="page-title">Welcome back</div>
+            <div class="page-subtitle">3 active projects, 1 ready for review</div>
+          </div>
+        </div>
+
+        <div class="section-title">Active Projects</div>
+        <div class="grid-3">
+          <div class="card project-card" data-go="workspace">
+            <div class="project-card-header">
+              <div>
+                <div class="project-name">Account Deletion</div>
+                <div class="text-dim" style="font-size: 11px; margin-top: 2px;">Settings · 1 day old</div>
+              </div>
+              <div class="project-stage">02 Design</div>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width: 40%"></div></div>
+            <div class="project-meta">
+              <span>3 iterations</span>
+              <span>1 revision</span>
+            </div>
+          </div>
+          <div class="card project-card" data-go="workspace">
+            <div class="project-card-header">
+              <div>
+                <div class="project-name">Checkout v2</div>
+                <div class="text-dim" style="font-size: 11px; margin-top: 2px;">Commerce · 5 days old</div>
+              </div>
+              <div class="project-stage">04 Test</div>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width: 80%; background: linear-gradient(90deg, var(--info), var(--success))"></div></div>
+            <div class="project-meta">
+              <span>8 iterations</span>
+              <span>0 revisions</span>
+            </div>
+          </div>
+          <div class="card project-card" data-go="workspace">
+            <div class="project-card-header">
+              <div>
+                <div class="project-name">Onboarding</div>
+                <div class="text-dim" style="font-size: 11px; margin-top: 2px;">Growth · 2 days old</div>
+              </div>
+              <div class="project-stage">01 Discovery</div>
+            </div>
+            <div class="progress"><div class="progress-bar" style="width: 20%; background: linear-gradient(90deg, var(--purple), var(--info))"></div></div>
+            <div class="project-meta">
+              <span>2 iterations</span>
+              <span>0 revisions</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title">Recent Activity</div>
+        <div class="card">
+          <div class="activity-list">
+            <div class="activity-item">
+              <div class="activity-dot success"></div>
+              <div class="activity-text"><span class="text-success">Gate 1 PASS</span> — Onboarding research approved</div>
+              <div class="activity-time">2m ago</div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot info"></div>
+              <div class="activity-text"><span class="text-muted">Designer</span> delivered Wireframes v3 for Account Deletion</div>
+              <div class="activity-time">1h ago</div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot info"></div>
+              <div class="activity-text"><span class="text-muted">Researcher</span> logged 3 new insights for Onboarding</div>
+              <div class="activity-time">3h ago</div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot warn"></div>
+              <div class="activity-text"><span class="text-warn">Human input needed</span> — Checkout v2 awaiting ship approval</div>
+              <div class="activity-time">5h ago</div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot success"></div>
+              <div class="activity-text"><span class="text-success">Project shipped</span> — Empty States Library v3</div>
+              <div class="activity-time">2d ago</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title" style="margin-top: 24px;">Quick Start</div>
+        <div class="quickstart">
+          <div class="quickstart-card" data-go="intake">
+            <div class="quickstart-icon">📝</div>
+            <div class="quickstart-label">Start from brief</div>
+          </div>
+          <div class="quickstart-card">
+            <div class="quickstart-icon">🗂</div>
+            <div class="quickstart-label">Use template</div>
+          </div>
+          <div class="quickstart-card">
+            <div class="quickstart-icon">↻</div>
+            <div class="quickstart-label">Resume project</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SCREEN: INTAKE ===== -->
+    <div id="screen-intake" class="screen hidden">
+      <div class="topbar">
+        <div class="breadcrumb">
+          <span>New Project</span>
+          <span class="sep">/</span>
+          <span class="current">Scoping</span>
+        </div>
+        <div class="topbar-spacer"></div>
+        <button class="btn btn-ghost" data-go="dashboard">Cancel</button>
+        <button class="btn btn-primary" data-go="assembly">Continue →</button>
+      </div>
+      <div class="content" style="padding: 0;">
+        <div class="chat-container" style="padding: 24px;">
+          <div class="chat-main">
+            <div class="chat-header">
+              <div class="chat-title">Account Deletion</div>
+              <div class="chat-subtitle">Process Agent is helping you scope this project</div>
+            </div>
+            <div class="chat-messages">
+              <div class="message user">
+                <div class="message-avatar">YO</div>
+                <div class="message-bubble">
+                  We need to add account deletion to settings. Users have been asking for it.
+                </div>
+              </div>
+              <div class="message agent">
+                <div class="message-avatar">PA</div>
+                <div class="message-bubble">
+                  <p>Got it. A few questions to scope this properly:</p>
+                  <ol>
+                    <li>What user problem does this solve? Why now?</li>
+                    <li>How will you know this worked? (What metric, what number?)</li>
+                    <li>Any technical or regulatory constraints? (GDPR, data retention, etc.)</li>
+                    <li>Who needs to approve this before it ships? (Legal, security, etc.)</li>
+                  </ol>
+                </div>
+              </div>
+              <div class="message user">
+                <div class="message-avatar">YO</div>
+                <div class="message-bubble">
+                  Users are worried their data isn't actually gone when they cancel. Support gets tickets about it weekly. We need a clear, permanent deletion flow.<br><br>
+                  Success = 80% of users who start complete the flow, in under 30 seconds, with zero support tickets. GDPR requires us to do this properly.
+                </div>
+              </div>
+              <div class="message agent">
+                <div class="message-avatar">PA</div>
+                <div class="message-bubble">
+                  <p>Perfect. Based on your answers, here's what I'm hearing:</p>
+                  <p><strong>Problem:</strong> Users lack trust that data is truly deleted. Support volume proves this.</p>
+                  <p><strong>Success:</strong> 80% completion, &lt;30s, 0 support tickets</p>
+                  <p><strong>Constraint:</strong> GDPR-compliant</p>
+                  <p>Does this match your intent, or should I adjust anything before we assemble the team?</p>
+                </div>
+              </div>
+            </div>
+            <div class="chat-input-area">
+              <div class="chat-input">
+                <input type="text" placeholder="Type your response...">
+                <button class="btn btn-sm btn-primary">Send</button>
+              </div>
+            </div>
+          </div>
+          <div class="chat-side">
+            <div class="brief-section">
+              <div class="brief-label">Project</div>
+              <div class="brief-value">Account Deletion</div>
+            </div>
+            <div class="brief-section">
+              <div class="brief-label">Problem</div>
+              <div class="brief-value">Users lack trust that data is truly deleted after cancellation. Support tickets confirm this pain point.</div>
+            </div>
+            <div class="brief-section">
+              <div class="brief-label">Success Metrics</div>
+              <div class="brief-value">80% completion rate, &lt;30s, 0 support tickets post-launch</div>
+            </div>
+            <div class="brief-section">
+              <div class="brief-label">Constraints</div>
+              <div class="brief-value">GDPR compliance required</div>
+            </div>
+            <div class="brief-section">
+              <div class="brief-label">Stakeholders</div>
+              <div class="brief-value muted">Not yet captured</div>
+            </div>
+            <div class="brief-section">
+              <div class="brief-label">Anti-Goals</div>
+              <div class="brief-value muted">Not yet captured</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SCREEN: AGENT ASSEMBLY ===== -->
+    <div id="screen-assembly" class="screen hidden">
+      <div class="topbar">
+        <div class="breadcrumb">
+          <span>Account Deletion</span>
+          <span class="sep">/</span>
+          <span>Scoping</span>
+          <span class="sep">/</span>
+          <span class="current">Team Assembly</span>
+        </div>
+        <div class="topbar-spacer"></div>
+        <button class="btn btn-ghost" data-go="intake">← Back</button>
+        <button class="btn btn-primary" data-go="workspace">Start Project →</button>
+      </div>
+      <div class="content">
+        <div class="assembly-header">
+          <div class="assembly-title">We've assembled a team for this project</div>
+          <div class="assembly-subtitle">You can add, remove, or customise agents. Each agent is configured with skills matched to the brief.</div>
+        </div>
+
+        <div class="section-title">Proposed Team (4 agents)</div>
+        <div class="agent-list">
+          <div class="agent-row">
+            <div class="agent-row-avatar" style="background: rgba(91,141,239,0.2); color: var(--info);">🔬</div>
+            <div class="agent-row-content">
+              <div class="agent-row-name">UX Researcher</div>
+              <div class="agent-row-skills">JTBD framing · interview design · affinity mapping · journey mapping</div>
+              <div class="agent-row-meta">Output: Insight report, personas, use cases · Est: 4-6 hours</div>
+            </div>
+            <div class="agent-row-actions">
+              <button class="btn btn-sm">Customise</button>
+              <button class="btn btn-sm btn-ghost">Remove</button>
+            </div>
+          </div>
+          <div class="agent-row">
+            <div class="agent-row-avatar" style="background: rgba(167,139,250,0.2); color: var(--purple);">🏗</div>
+            <div class="agent-row-content">
+              <div class="agent-row-name">UX Architect</div>
+              <div class="agent-row-skills">IA design · sitemap · content modelling · nav patterns</div>
+              <div class="agent-row-meta">Output: Sitemap, nav spec, content model · Est: 3-4 hours</div>
+            </div>
+            <div class="agent-row-actions">
+              <button class="btn btn-sm">Customise</button>
+              <button class="btn btn-sm btn-ghost">Remove</button>
+            </div>
+          </div>
+          <div class="agent-row">
+            <div class="agent-row-avatar" style="background: rgba(244,114,182,0.2); color: var(--pink);">✏</div>
+            <div class="agent-row-content">
+              <div class="agent-row-name">UX Writer</div>
+              <div class="agent-row-skills">Microcopy · error messages · voice & tone · empty states</div>
+              <div class="agent-row-meta">Output: Microcopy library, glossary · Est: 2-3 hours</div>
+            </div>
+            <div class="agent-row-actions">
+              <button class="btn btn-sm">Customise</button>
+              <button class="btn btn-sm btn-ghost">Remove</button>
+            </div>
+          </div>
+          <div class="agent-row">
+            <div class="agent-row-avatar" style="background: rgba(245,165,36,0.2); color: var(--accent);">🎨</div>
+            <div class="agent-row-content">
+              <div class="agent-row-name">UX Designer</div>
+              <div class="agent-row-skills">User flows · wireframes · state matrix · heuristic evaluation</div>
+              <div class="agent-row-meta">Output: Wireframes, flows, state matrix · Est: 6-8 hours</div>
+            </div>
+            <div class="agent-row-actions">
+              <button class="btn btn-sm">Customise</button>
+              <button class="btn btn-sm btn-ghost">Remove</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn" style="margin-top: 12px; width: 100%; justify-content: center; padding: 14px; border-style: dashed;">+ Add agent</button>
+
+        <div class="section-title" style="margin-top: 24px;">Stage Flow</div>
+        <div class="stage-flow">
+          <div class="flow-step">Brief</div>
+          <div class="stage-arrow">→</div>
+          <div class="flow-step">Discovery</div>
+          <div class="stage-arrow">→</div>
+          <div class="flow-step">Design</div>
+          <div class="stage-arrow">→</div>
+          <div class="flow-step">Build</div>
+          <div class="stage-arrow">→</div>
+          <div class="flow-step">Test</div>
+          <div class="stage-arrow">→</div>
+          <div class="flow-step">Deploy</div>
+          <div class="stage-arrow">→</div>
+          <div class="flow-step" style="background: var(--success-dim); color: var(--success);">Ship</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SCREEN: WORKSPACE ===== -->
+    <div id="screen-workspace" class="screen hidden">
+      <div class="topbar">
+        <div class="breadcrumb">
+          <span>Account Deletion</span>
+          <span class="sep">/</span>
+          <span class="current">Workspace</span>
+        </div>
+        <div class="topbar-spacer"></div>
+        <span class="badge badge-info">Stage 02 · 40%</span>
+        <button class="btn">⏸ Hold</button>
+        <button class="btn btn-primary">▶ Run Loop</button>
+      </div>
+      <div class="content">
+        <div class="stage-bar">
+          <div class="stage-pill done"><span class="check">✓</span> 00 Brief</div>
+          <div class="stage-arrow">→</div>
+          <div class="stage-pill done"><span class="check">✓</span> 01 Discovery</div>
+          <div class="stage-arrow">→</div>
+          <div class="stage-pill active">▶ 02 Design</div>
+          <div class="stage-arrow">→</div>
+          <div class="stage-pill">03 Build</div>
+          <div class="stage-arrow">→</div>
+          <div class="stage-pill">04 Test</div>
+          <div class="stage-arrow">→</div>
+          <div class="stage-pill">05 Deploy</div>
+        </div>
+
+        <div class="workspace-grid">
+          <!-- Left column -->
+          <div>
+            <div class="panel" style="margin-bottom: 16px;">
+              <div class="panel-header">
+                <div class="panel-title">Current Iteration</div>
+                <span class="badge badge-warn">In Progress</span>
+              </div>
+              <div class="panel-body">
+                <div class="agent-card">
+                  <div class="agent-avatar" style="background: rgba(245,165,36,0.2); color: var(--accent);">🎨</div>
+                  <div class="agent-info">
+                    <div class="agent-name">UX Designer</div>
+                    <div class="agent-role">Stage 02a · Flow & wireframes</div>
+                  </div>
+                  <div class="text-muted" style="font-size: 12px;">Iter 3 · Rev 1</div>
+                </div>
+                <div style="font-size: 12px; color: var(--text-muted); margin-top: 8px;">
+                  Designing wireframes for the confirm-then-confirm deletion flow, including scheduled deletion variant.
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div class="panel-title">Artefacts</div>
+                <button class="btn btn-sm">View all</button>
+              </div>
+              <div class="panel-body">
+                <div class="artefact-card">
+                  <div class="artefact-icon">🎨</div>
+                  <div class="artefact-info">
+                    <div class="artefact-name">Wireframes v3</div>
+                    <div class="artefact-meta">Figma · Updated 12m ago</div>
+                  </div>
+                  <button class="btn btn-sm">Open</button>
+                </div>
+                <div class="artefact-card">
+                  <div class="artefact-icon">📊</div>
+                  <div class="artefact-info">
+                    <div class="artefact-name">State Matrix</div>
+                    <div class="artefact-meta">Notion · 18 states</div>
+                  </div>
+                  <button class="btn btn-sm">Open</button>
+                </div>
+                <div class="artefact-card">
+                  <div class="artefact-icon">✏</div>
+                  <div class="artefact-info">
+                    <div class="artefact-name">Microcopy Library v2</div>
+                    <div class="artefact-meta">Notion · 24 strings</div>
+                  </div>
+                  <button class="btn btn-sm">Open</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right column -->
+          <div>
+            <div class="panel" style="margin-bottom: 16px;">
+              <div class="panel-header">
+                <div class="panel-title">Gate 2a · Design Lock</div>
+                <span class="badge badge-warn">3 of 5</span>
+              </div>
+              <div class="panel-body">
+                <div class="gate-list">
+                  <div class="gate-item">
+                    <div class="gate-icon pass">✓</div>
+                    <div class="gate-label">All states declared</div>
+                  </div>
+                  <div class="gate-item">
+                    <div class="gate-icon pass">✓</div>
+                    <div class="gate-label">Happy path designed</div>
+                  </div>
+                  <div class="gate-item">
+                    <div class="gate-icon pass">✓</div>
+                    <div class="gate-label">Error path 1 designed</div>
+                  </div>
+                  <div class="gate-item">
+                    <div class="gate-icon running">◐</div>
+                    <div class="gate-label">Error path 2 designed</div>
+                  </div>
+                  <div class="gate-item">
+                    <div class="gate-icon pending">○</div>
+                    <div class="gate-label">Mobile variant</div>
+                  </div>
+                </div>
+                <button class="btn" style="margin-top: 12px; width: 100%; justify-content: center;">Run Gate Check</button>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div class="panel-title">Decision Log</div>
+                <span class="text-dim" style="font-size: 11px;">12 events</span>
+              </div>
+              <div class="panel-body">
+                <div class="decision-log">
+                  <div class="log-item">
+                    <div class="log-time">14:32</div>
+                    <div class="log-text"><span class="log-actor">Hermes:</span> Gate 2a check in progress</div>
+                  </div>
+                  <div class="log-item">
+                    <div class="log-time">14:15</div>
+                    <div class="log-text"><span class="log-actor">Designer:</span> Wireframes v3 delivered</div>
+                  </div>
+                  <div class="log-item">
+                    <div class="log-time">13:40</div>
+                    <div class="log-text"><span class="log-actor">Writer:</span> Microcopy v2 delivered</div>
+                  </div>
+                  <div class="log-item">
+                    <div class="log-time">12:00</div>
+                    <div class="log-text"><span class="log-actor">Hermes:</span> Stage 02 entered</div>
+                  </div>
+                  <div class="log-item">
+                    <div class="log-time">11:45</div>
+                    <div class="log-text"><span class="log-actor">You:</span> Approved Gate 1 (Discovery)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls" style="margin-top: 16px; border-radius: 10px; border: 1px solid var(--border);">
+          <button class="btn">⏸ Hold</button>
+          <button class="btn">↻ Iterate</button>
+          <div class="topbar-spacer"></div>
+          <button class="btn btn-primary">✓ Approve & Continue →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SCREEN: CHECKPOINT ===== -->
+    <div id="screen-checkpoint" class="screen hidden">
+      <div class="topbar">
+        <div class="breadcrumb">
+          <span>Account Deletion</span>
+          <span class="sep">/</span>
+          <span>Gate 2a Review</span>
+        </div>
+        <div class="topbar-spacer"></div>
+        <button class="btn btn-ghost" data-go="workspace">← Back to Workspace</button>
+      </div>
+      <div class="content">
+        <div class="assembly-header">
+          <div class="assembly-title">Gate 2a: Design Lock</div>
+          <div class="assembly-subtitle">Review the artefact and decide whether to approve, iterate, or hold</div>
+        </div>
+
+        <div class="checkpoint-grid">
+          <div>
+            <div class="section-title">Artefacts Under Review</div>
+            <div class="card">
+              <div class="artefact-card">
+                <div class="artefact-icon">🎨</div>
+                <div class="artefact-info">
+                  <div class="artefact-name">Wireframes v3</div>
+                  <div class="artefact-meta">Figma · 24 frames</div>
+                </div>
+                <button class="btn btn-sm">Open</button>
+              </div>
+              <div class="artefact-card">
+                <div class="artefact-icon">📊</div>
+                <div class="artefact-info">
+                  <div class="artefact-name">State Matrix</div>
+                  <div class="artefact-meta">Notion · 18 states</div>
+                </div>
+                <button class="btn btn-sm">Open</button>
+              </div>
+              <div class="artefact-card">
+                <div class="artefact-icon">✏</div>
+                <div class="artefact-info">
+                  <div class="artefact-name">Microcopy Library v2</div>
+                  <div class="artefact-meta">Notion · 24 strings</div>
+                </div>
+                <button class="btn btn-sm">Open</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title">Gate Criteria</div>
+            <div class="card">
+              <div class="gate-list">
+                <div class="gate-item">
+                  <div class="gate-icon pass">✓</div>
+                  <div class="gate-label">All states declared</div>
+                </div>
+                <div class="gate-item">
+                  <div class="gate-icon pass">✓</div>
+                  <div class="gate-label">Happy path designed</div>
+                </div>
+                <div class="gate-item">
+                  <div class="gate-icon pass">✓</div>
+                  <div class="gate-label">Error path 1 designed</div>
+                </div>
+                <div class="gate-item">
+                  <div class="gate-icon pass">✓</div>
+                  <div class="gate-label">Real content used</div>
+                </div>
+                <div class="gate-item">
+                  <div class="gate-icon fail">✗</div>
+                  <div class="gate-label">Mobile variant</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="decision-panel">
+          <div class="section-title">Your Decision</div>
+          <div class="decision-buttons">
+            <div class="decision-btn approve" onclick="selectDecision(this, 'approve')">
+              <div class="decision-btn-icon">✓</div>
+              <div class="decision-btn-label">Approve</div>
+            </div>
+            <div class="decision-btn iterate selected" onclick="selectDecision(this, 'iterate')">
+              <div class="decision-btn-icon">↻</div>
+              <div class="decision-btn-label">Iterate</div>
+            </div>
+            <div class="decision-btn hold" onclick="selectDecision(this, 'hold')">
+              <div class="decision-btn-icon">⏸</div>
+              <div class="decision-btn-label">Hold</div>
+            </div>
+          </div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;">Feedback for the agent:</div>
+          <textarea class="feedback-input" placeholder="What should change? (e.g., 'Add mobile variant before approving')">Add mobile variant before approving — design is desktop-only right now.</textarea>
+          <div style="display: flex; gap: 8px; margin-top: 12px;">
+            <button class="btn btn-ghost">Save Draft</button>
+            <div class="topbar-spacer"></div>
+            <button class="btn">Cancel</button>
+            <button class="btn btn-primary">Send Feedback →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+  // Screen navigation
+  function showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+    const target = document.getElementById('screen-' + name);
+    if (target) target.classList.remove('hidden');
+  }
+
+  // Wire up data-go buttons
+  document.querySelectorAll('[data-go]').forEach(el => {
+    el.addEventListener('click', () => showScreen(el.dataset.go));
+  });
+
+  // Wire up nav items
+  document.querySelectorAll('.nav-item[data-screen]').forEach(el => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      el.classList.add('active');
+      showScreen(el.dataset.screen);
+    });
+  });
+
+  // Decision button selection
+  function selectDecision(el, type) {
+    document.querySelectorAll('.decision-btn').forEach(b => b.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  // Auto-route from dashboard
+  document.addEventListener('DOMContentLoaded', () => {
+    // Default to dashboard
+  });
+</script>
+</body>
+</html>
